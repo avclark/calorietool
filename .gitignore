@@ -1,0 +1,13 @@
+.DS_Store
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+ios/build/
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/.env.*

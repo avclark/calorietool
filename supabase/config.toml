@@ -1,0 +1,30 @@
+# Calorie Tool — Supabase project configuration.
+# Only the settings this app depends on are listed; everything else keeps the
+# platform default.
+project_id = "udhkwgpeqfugjjarhvam"
+
+[auth]
+# Each phone signs in anonymously, then joins with the household code.
+enable_anonymous_sign_ins = true
+# The rest of this section mirrors the hosted project's existing settings so
+# that `supabase config push` changes nothing else. The app has no email or
+# password sign-in.
+site_url = "http://localhost:3000"
+additional_redirect_urls = []
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+
+# The functions check the caller's session themselves (auth.getUser), so the
+# gateway check is off. This works with both legacy and new signing keys.
+[functions.join]
+verify_jwt = false
+
+[functions.estimate]
+verify_jwt = false
