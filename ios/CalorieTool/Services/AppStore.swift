@@ -536,7 +536,7 @@ final class AppStore {
                 try container.encode(day_end, forKey: .day_end)
             }
         }
-        guard var member, var household else { return false }
+        guard var member, let household else { return false }
         do {
             let name = edit.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
             if name != member.displayName || edit.role != member.role {
@@ -550,7 +550,10 @@ final class AppStore {
             }
             let start = HouseholdClock.postgresTime(fromMinutes: edit.dayStartMinutes)
             let end = HouseholdClock.postgresTime(fromMinutes: edit.dayEndMinutes)
-            try await client.from("households")
+            // Ask for the readable columns by name. By default an update returns
+            // every column, and Postgres refuses the whole update because
+            // members may not read `join_code_hash`.
+            let saved: Household = try await client.from("households")
                 .update(HouseholdPatch(
                     calorie_target: edit.calorieTarget,
                     protein_target_g: edit.proteinTargetG,
@@ -558,17 +561,24 @@ final class AppStore {
                     day_end: end
                 ))
                 .eq("id", value: household.id.uuidString)
+                .select(Household.columns)
+                .single()
                 .execute()
-            household.calorieTarget = edit.calorieTarget
-            household.proteinTargetG = edit.proteinTargetG
-            household.dayStart = start
-            household.dayEnd = end
-            self.household = household
+                .value
+            self.household = saved
             return true
         } catch {
-            errorMessage = "Couldn't save settings. Check the connection."
+            errorMessage = "Couldn't save settings. \(Self.reason(for: error))"
             return false
         }
+    }
+
+    /// What actually went wrong, in words for an alert.
+    private static func reason(for error: any Error) -> String {
+        if let error = error as? PostgrestError {
+            return error.code.map { "\(error.message) (\($0))" } ?? error.message
+        }
+        return error.localizedDescription
     }
 
     // MARK: Sample data
